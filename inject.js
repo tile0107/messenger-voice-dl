@@ -1,5 +1,6 @@
 (function () {
-  // Pomocnik: konwersja AudioBuffer (Web Audio API) na plik WAV
+  let lastWavCaptureTime = 0;
+
   function audioBufferToWav(buffer) {
     const numChannels = buffer.numberOfChannels;
     const sampleRate = buffer.sampleRate;
@@ -54,21 +55,19 @@
     window.postMessage({
       source: "MSG_VOICE_DL_CAPTURE",
       url: url,
-      ext: ext || "mp4"
+      ext: ext
     }, "*");
   }
 
-  // 1. Przechwyt Web Audio API (główny mechanizm dla E2EE w Messengerze)
+  // 1. Przechwyt Web Audio API (zawsze generuje czysty .wav)
   const origDecodeAudioData = AudioContext.prototype.decodeAudioData;
   AudioContext.prototype.decodeAudioData = function (audioData, successCallback, errorCallback) {
-    const bufferCopy = audioData.slice(0);
-
     return origDecodeAudioData.call(this, audioData, (decodedBuffer) => {
-      // Ignorujemy krótkie dźwięki powiadomień (< 1.2 sekundy)
       if (decodedBuffer && decodedBuffer.duration > 1.2) {
         try {
           const wavBlob = audioBufferToWav(decodedBuffer);
           const blobUrl = URL.createObjectURL(wavBlob);
+          lastWavCaptureTime = Date.now();
           notifyCaptured(blobUrl, "wav");
         } catch (e) {}
       }
@@ -76,11 +75,13 @@
     }, errorCallback);
   };
 
-  // 2. Przechwyt bezpośredniego wywołania .play() na dowolnym elemencie audio/video
+  // 2. Przechwyt HTMLMediaElement.play (nie nadpisuje .wav przez 2 sekundy od dekodowania)
   const origPlay = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () {
     const src = this.currentSrc || this.src;
-    if (src && (this.tagName === "AUDIO" || (this.duration && this.duration > 1.2))) {
+    const recentlyCapturedWav = (Date.now() - lastWavCaptureTime) < 2000;
+
+    if (!recentlyCapturedWav && src && (this.tagName === "AUDIO" || (this.duration && this.duration > 1.2))) {
       notifyCaptured(src, "mp4");
     }
     return origPlay.apply(this, arguments);

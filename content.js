@@ -1,7 +1,7 @@
 let currentAudioUrl = null;
-let currentAudioExt = "mp4";
+let currentAudioExt = "wav";
+let lastWavTimestamp = 0;
 
-// Wstrzykujemy inject.js natychmiast na starcie strony
 const script = document.createElement("script");
 script.src = chrome.runtime.getURL("inject.js");
 script.onload = function () {
@@ -101,11 +101,12 @@ function createDownloadWidget() {
       try {
         const res = await fetch(currentAudioUrl);
         const blob = await res.blob();
+        const finalExt = blob.type.includes("wav") ? "wav" : (currentAudioExt || "mp4");
         const objectUrl = URL.createObjectURL(blob);
         const a = document.createElement("a");
         const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
         a.href = objectUrl;
-        a.download = `messenger_voice_${timestamp}.${currentAudioExt}`;
+        a.download = `messenger_voice_${timestamp}.${finalExt}`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -124,8 +125,16 @@ function createDownloadWidget() {
 }
 
 function updateButtonState(url, ext) {
+  if (ext === "mp4" && (Date.now() - lastWavTimestamp) < 2000) {
+    return;
+  }
+  if (ext === "wav") {
+    lastWavTimestamp = Date.now();
+  }
+
   currentAudioUrl = url;
   currentAudioExt = ext || "mp4";
+
   const box = document.getElementById("msg-voice-dl-box");
   const dlBtn = document.getElementById("msg-voice-dl-btn");
   if (!box || !dlBtn) return;
@@ -137,7 +146,6 @@ function updateButtonState(url, ext) {
   box.style.setProperty("border-color", "#0084ff", "important");
 }
 
-// Odbieranie przechwyconego audio z inject.js
 window.addEventListener("message", (event) => {
   if (event.source !== window || !event.data) return;
   if (event.data.source === "MSG_VOICE_DL_CAPTURE" && event.data.url) {
@@ -145,7 +153,6 @@ window.addEventListener("message", (event) => {
   }
 });
 
-// Odbieranie z background.js
 chrome.runtime.onMessage.addListener((message) => {
   if (message.action === "AUDIO_FOUND" && message.url) {
     updateButtonState(message.url, message.ext);

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Messenger Voice Downloader",
-  "version": "1.3",
-  "description": "Pobiera ostatnio odtworzoną wiadomość głosową z Messengera.",
+  "version": "1.5",
+  "description": "Pobiera ostatnio odtworzoną wiadomość głosową z Messengera w formacie WAV.",
   "permissions": [
     "webRequest",
     "downloads"

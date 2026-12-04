@@ -1,10 +1,10 @@
 (function () {
-  let lastWavCaptureTime = 0;
+  const generatedBlobUrls = new Set();
 
   function audioBufferToWav(buffer) {
     const numChannels = buffer.numberOfChannels;
     const sampleRate = buffer.sampleRate;
-    const format = 1; // PCM
+    const format = 1;
     const bitDepth = 16;
     const samples = buffer.length;
     const blockAlign = (numChannels * bitDepth) / 8;
@@ -51,15 +51,14 @@
     return new Blob([arrayBuffer], { type: "audio/wav" });
   }
 
-  function notifyCaptured(url, ext) {
+  function notifyCaptured(url, isAlreadyWav) {
     window.postMessage({
       source: "MSG_VOICE_DL_CAPTURE",
       url: url,
-      ext: ext
+      isAlreadyWav: isAlreadyWav
     }, "*");
   }
 
-  // 1. Przechwyt Web Audio API (zawsze generuje czysty .wav)
   const origDecodeAudioData = AudioContext.prototype.decodeAudioData;
   AudioContext.prototype.decodeAudioData = function (audioData, successCallback, errorCallback) {
     return origDecodeAudioData.call(this, audioData, (decodedBuffer) => {
@@ -67,22 +66,19 @@
         try {
           const wavBlob = audioBufferToWav(decodedBuffer);
           const blobUrl = URL.createObjectURL(wavBlob);
-          lastWavCaptureTime = Date.now();
-          notifyCaptured(blobUrl, "wav");
+          generatedBlobUrls.add(blobUrl);
+          notifyCaptured(blobUrl, true);
         } catch (e) {}
       }
       if (successCallback) successCallback(decodedBuffer);
     }, errorCallback);
   };
 
-  // 2. Przechwyt HTMLMediaElement.play (nie nadpisuje .wav przez 2 sekundy od dekodowania)
   const origPlay = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () {
     const src = this.currentSrc || this.src;
-    const recentlyCapturedWav = (Date.now() - lastWavCaptureTime) < 2000;
-
-    if (!recentlyCapturedWav && src && (this.tagName === "AUDIO" || (this.duration && this.duration > 1.2))) {
-      notifyCaptured(src, "mp4");
+    if (src && !generatedBlobUrls.has(src) && (this.tagName === "AUDIO" || (this.duration && this.duration > 1.2))) {
+      notifyCaptured(src, false);
     }
     return origPlay.apply(this, arguments);
   };

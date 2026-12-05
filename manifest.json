@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Messenger Voice Downloader",
+  "version": "1.5",
+  "description": "Pobiera ostatnio odtworzoną wiadomość głosową z Messengera w formacie WAV.",
+  "permissions": [
+    "webRequest",
+    "downloads"
+  ],
+  "host_permissions": [
+    "*://*.messenger.com/*",
+    "*://*.facebook.com/*",
+    "*://*.fbcdn.net/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://*.messenger.com/*", "*://*.facebook.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["inject.js"],
+      "matches": ["*://*.messenger.com/*", "*://*.facebook.com/*"]
+    }
+  ]
+}

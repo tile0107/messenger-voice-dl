@@ -8,6 +8,7 @@ chrome.webRequest.onHeadersReceived.addListener(
         .replace(/&byteend=\d+/, "");
 
       if (details.tabId > 0) {
+        setBadgeReady(details.tabId, true);
         chrome.tabs.sendMessage(details.tabId, {
           action: "AUDIO_FOUND",
           url: cleanUrl
@@ -19,7 +20,21 @@ chrome.webRequest.onHeadersReceived.addListener(
   ["responseHeaders"]
 );
 
+function setBadgeReady(tabId, isReady) {
+  if (isReady) {
+    chrome.action.setBadgeText({ text: "WAV", tabId });
+    chrome.action.setBadgeBackgroundColor({ color: "#0084ff", tabId });
+  } else {
+    chrome.action.setBadgeText({ text: "", tabId });
+  }
+}
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === "AUDIO_STATE_CHANGED" && sender.tab) {
+    setBadgeReady(sender.tab.id, request.ready);
+    return;
+  }
+
   if (request.action === "FETCH_AUDIO_BASE64" && request.url) {
     fetch(request.url)
       .then((res) => res.arrayBuffer())

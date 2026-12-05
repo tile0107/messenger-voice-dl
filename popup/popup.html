@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      width: 260px;
+      margin: 0;
+      padding: 14px;
+      background-color: #1e1f22;
+      color: #f2f3f5;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+    }
+    h3 {
+      margin: 0 0 10px 0;
+      font-size: 14px;
+      color: #ffffff;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: #b5bac1;
+      font-size: 12px;
+    }
+    select {
+      width: 100%;
+      padding: 7px 8px;
+      background-color: #2b2d31;
+      color: #ffffff;
+      border: 1px solid #4e5058;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    button {
+      width: 100%;
+      padding: 9px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 12px;
+      cursor: not-allowed;
+      background-color: #2b2d31;
+      color: #949ba4;
+      transition: background-color 0.2s;
+    }
+    button.ready {
+      background-color: #0084ff;
+      color: #ffffff;
+      cursor: pointer;
+    }
+    button.ready:hover {
+      background-color: #0073e6;
+    }
+    .hint {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #949ba4;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <h3>Messenger Voice DL</h3>
+  
+  <label for="modeSelect">Tryb sterowania:</label>
+  <select id="modeSelect">
+    <option value="floating">Pływający przycisk na stronie</option>
+    <option value="popup">Pobieranie z ikony wtyczki</option>
+  </select>
+
+  <div id="popupControls" style="display: none;">
+    <button id="downloadBtn" disabled>⬇ Brak głosówki (kliknij Play)</button>
+  </div>
+
+  <div id="floatingHint" class="hint">
+    Użyj pływającego paska bezpośrednio w oknie Messengera.
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

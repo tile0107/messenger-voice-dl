@@ -1,5 +1,6 @@
 let currentAudioUrl = null;
 let isCurrentAlreadyWav = false;
+let currentMode = "floating"; // "floating" lub "popup"
 
 const script = document.createElement("script");
 script.src = chrome.runtime.getURL("inject.js");
@@ -7,6 +8,26 @@ script.onload = function () {
   this.remove();
 };
 (document.head || document.documentElement).appendChild(script);
+
+// Wczytaj zapisany tryb przy starcie
+chrome.storage.local.get(["uiMode"], (res) => {
+  currentMode = res.uiMode || "floating";
+  applyWidgetVisibility();
+});
+
+// Nasłuchuj zmiany trybu z okienka popup
+chrome.storage.onChanged.addListener((changes) => {
+  if (changes.uiMode) {
+    currentMode = changes.uiMode.newValue;
+    applyWidgetVisibility();
+  }
+});
+
+function applyWidgetVisibility() {
+  const box = document.getElementById("msg-voice-dl-box");
+  if (!box) return;
+  box.style.display = currentMode === "floating" ? "flex" : "none";
+}
 
 function audioBufferToWavBlob(buffer) {
   const numChannels = buffer.numberOfChannels;
@@ -80,6 +101,48 @@ function triggerBlobDownload(blob) {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
+async function downloadCurrentAudio() {
+  if (!currentAudioUrl) return false;
+
+  const dlBtn = document.getElementById("msg-voice-dl-btn");
+  const prevText = dlBtn ? dlBtn.innerText : "";
+  if (dlBtn) dlBtn.innerText = "⏳ Konwertowanie do WAV...";
+
+  try {
+    if (currentAudioUrl.startsWith("blob:")) {
+      const res = await fetch(currentAudioUrl);
+      const blob = await res.blob();
+      if (isCurrentAlreadyWav || blob.type.includes("wav")) {
+        triggerBlobDownload(blob);
+      } else {
+        const arrayBuffer = await blob.arrayBuffer();
+        const wavBlob = await convertArrayBufferToWav(arrayBuffer);
+        triggerBlobDownload(wavBlob);
+      }
+    } else {
+      const response = await chrome.runtime.sendMessage({
+        action: "FETCH_AUDIO_BASE64",
+        url: currentAudioUrl
+      });
+      if (response && response.ok && response.base64) {
+        const binary = atob(response.base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const wavBlob = await convertArrayBufferToWav(bytes.buffer);
+        triggerBlobDownload(wavBlob);
+      }
+    }
+    return true;
+  } catch (err) {
+    console.error("Błąd konwersji do WAV:", err);
+    return false;
+  } finally {
+    if (dlBtn) dlBtn.innerText = prevText;
+  }
+}
+
 function createDownloadWidget() {
   if (document.getElementById("msg-voice-dl-box")) return;
 
@@ -92,7 +155,7 @@ function createDownloadWidget() {
     top: savedPos ? savedPos.top : "14px",
     left: savedPos ? savedPos.left : "160px",
     zIndex: "2147483647",
-    display: "flex",
+    display: currentMode === "floating" ? "flex" : "none",
     alignItems: "center",
     backgroundColor: "#2b2d31",
     border: "1px solid #4e5058",
@@ -164,44 +227,9 @@ function createDownloadWidget() {
     }));
   }, true);
 
-  dlBtn.addEventListener("click", async (e) => {
+  dlBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (!currentAudioUrl) return;
-
-    const prevText = dlBtn.innerText;
-    dlBtn.innerText = "⏳ Konwertowanie do WAV...";
-
-    try {
-      if (currentAudioUrl.startsWith("blob:")) {
-        const res = await fetch(currentAudioUrl);
-        const blob = await res.blob();
-        if (isCurrentAlreadyWav || blob.type.includes("wav")) {
-          triggerBlobDownload(blob);
-        } else {
-          const arrayBuffer = await blob.arrayBuffer();
-          const wavBlob = await convertArrayBufferToWav(arrayBuffer);
-          triggerBlobDownload(wavBlob);
-        }
-      } else {
-        const response = await chrome.runtime.sendMessage({
-          action: "FETCH_AUDIO_BASE64",
-          url: currentAudioUrl
-        });
-        if (response && response.ok && response.base64) {
-          const binary = atob(response.base64);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) {
-            bytes[i] = binary.charCodeAt(i);
-          }
-          const wavBlob = await convertArrayBufferToWav(bytes.buffer);
-          triggerBlobDownload(wavBlob);
-        }
-      }
-    } catch (err) {
-      console.error("Błąd konwersji do WAV:", err);
-    } finally {
-      dlBtn.innerText = prevText;
-    }
+    downloadCurrentAudio();
   });
 }
 
@@ -212,6 +240,9 @@ function updateButtonState(url, alreadyWav) {
 
   currentAudioUrl = url;
   isCurrentAlreadyWav = Boolean(alreadyWav);
+
+  // Poinformuj background.js, żeby podświetlił ikonę wtyczki na pasku
+  chrome.runtime.sendMessage({ action: "AUDIO_STATE_CHANGED", ready: true }).catch(() => {});
 
   const box = document.getElementById("msg-voice-dl-box");
   const dlBtn = document.getElementById("msg-voice-dl-btn");
@@ -231,9 +262,16 @@ window.addEventListener("message", (event) => {
   }
 });
 
-chrome.runtime.onMessage.addListener((message) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === "AUDIO_FOUND" && message.url) {
     updateButtonState(message.url, false);
+  }
+  if (message.action === "GET_STATUS") {
+    sendResponse({ ready: Boolean(currentAudioUrl) });
+  }
+  if (message.action === "TRIGGER_DOWNLOAD") {
+    downloadCurrentAudio().then((ok) => sendResponse({ ok }));
+    return true;
   }
 });
 

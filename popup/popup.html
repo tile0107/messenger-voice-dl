@@ -60,6 +60,22 @@
       color: #949ba4;
       text-align: center;
     }
+    .footer-links {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid #2b2d31;
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+    .footer-links a {
+      color: #949ba4;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .footer-links a:hover {
+      color: #0084ff;
+    }
   </style>
 </head>
 <body>
@@ -77,6 +93,11 @@
 
   <div id="floatingHint" class="hint">
     Użyj pływającego paska bezpośrednio w oknie Messengera.
+  </div>
+
+  <div class="footer-links">
+    <a href="https://tile0107.github.io/portfolio/" target="_blank" rel="noopener noreferrer">Moje Portfolio</a>
+    <a href="https://github.com/tile0107/messenger-voice-dl" target="_blank" rel="noopener noreferrer">Projekt GitHub</a>
   </div>
 
   <script src="popup.js"></script>

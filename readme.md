@@ -12,7 +12,7 @@
 A lightweight Chromium browser extension (Chrome, Edge, Brave, Opera) that lets you easily download voice messages from Facebook Messenger with a single click.
 
 ### Features
-* Dual control modes: switch between a floating button on the page or downloading via the browser toolbar popup.
+* Dual control modes: switch between a floating button on the page or downloading from the dropdown menu after clicking the extension icon.
 * Automatic audio detection: captures the audio stream as soon as you play a voice message.
 * Sleek dark UI: minimalist dark-themed interface matching Messenger's look and feel.
 
@@ -29,7 +29,7 @@ A lightweight Chromium browser extension (Chrome, Edge, Brave, Opera) that lets 
 Lekkie rozszerzenie do przeglądarek opartych na Chromium (Chrome, Edge, Brave, Opera), umożliwiające szybkie pobieranie wiadomości głosowych z Messengera jednym kliknięciem.
 
 ### Funkcje
-* Dwa tryby sterowania: wybór między pływającym przyciskiem na stronie a pobieraniem z poziomu ikony rozszerzenia na pasku przeglądarki.
+* Dwa tryby sterowania: wybór między pływającym przyciskiem na stronie a pobieraniem z poziomu menu rozwijanego po kliknięciu w ikonę wtyczki.
 * Automatyczne wykrywanie: przechwytywanie strumienia audio po uruchomieniu odtwarzania głosówki.
 * Ciemny motyw (Dark UI): minimalistyczny interfejs dopasowany do wyglądu Messengera.
 
